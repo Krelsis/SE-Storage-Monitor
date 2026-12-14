@@ -135,6 +135,17 @@ internal static class StorageMonitorLogic
         return regex.IsMatch(normalizedName);
     }
 
+    public static bool MatchesAnyItemPattern(
+        string pattern,
+        string firstName,
+        string secondName,
+        string thirdName,
+        string fourthName) =>
+        MatchesItemPattern(firstName, pattern)
+        || MatchesItemPattern(secondName, pattern)
+        || MatchesItemPattern(thirdName, pattern)
+        || MatchesItemPattern(fourthName, pattern);
+
     private static Regex WildcardPatternToRegex(string pattern)
     {
         var expression = new StringBuilder("^");
