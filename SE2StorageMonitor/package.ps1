@@ -1,4 +1,4 @@
-param([string]$Version = "0.1.1")
+param([string]$Version = "0.1.3")
 $ErrorActionPreference = "Stop"
 
 $repo = $PSScriptRoot
@@ -6,9 +6,9 @@ $project = Join-Path $repo "SE2StorageMonitor.csproj"
 $dist = Join-Path $repo "dist"
 $name = "SE2StorageMonitor"
 $retailDir = 'A:\SteamLibrary\steamapps\common\SpaceEngineers2\Game2'
-$playtestDir = 'A:\SteamLibrary\steamapps\common\SpaceEngineers2Playtest\Game2'
 
-foreach ($gameDir in @($retailDir, $playtestDir)) {
+# This branch builds only the retail variant; the Playtest variant is built from SE2-multiplayer-playtest.
+foreach ($gameDir in @($retailDir)) {
     if (-not (Test-Path (Join-Path $gameDir "Game2.Simulation.dll"))) {
         throw "Required SE2 game assemblies not found: $gameDir"
     }
@@ -65,4 +65,3 @@ function Build-Package([string]$Variant, [string]$GameDir) {
 }
 
 Build-Package "retail" $retailDir
-Build-Package "playtest" $playtestDir
