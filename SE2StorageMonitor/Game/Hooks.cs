@@ -17,6 +17,7 @@ internal static class Hooks
     private static readonly Regex ContainerStatusPattern = new(
         @"\s*\(\s*\d+(?:\.\d+)?%\s*\)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly HashSet<string> LoggedItemQueries = new(StringComparer.OrdinalIgnoreCase);
     private static object? _scannedSession;
 
     public static Feature Main = null!;
@@ -34,6 +35,7 @@ internal static class Hooks
         if (!ReferenceEquals(session, _scannedSession))
         {
             _scannedSession = session;
+            LoggedItemQueries.Clear();
             if (session is not null)
                 Log.Write("Reset storage monitor state for the newly selected server session.");
         }
@@ -147,7 +149,25 @@ internal static class Hooks
                     : display.Responsibility;
                 if (StorageMonitorLogic.TryGetStorageItemPattern(surfaceName, out var itemPattern))
                 {
-                    var quantity = grid.SumItemQuantity(itemPattern, responsibility);
+                    var queryKey = $"{grid.Name}|{responsibility}|{itemPattern}";
+                    var shouldLogQuery = LoggedItemQueries.Add(queryKey);
+                    var quantity = grid.SumItemQuantity(
+                        itemPattern,
+                        responsibility,
+                        shouldLogQuery,
+                        out var inventoryCount,
+                        out var scannedStackCount,
+                        out var matchingStackCount,
+                        out var sampleNames);
+                    if (shouldLogQuery)
+                    {
+                        Log.Write(
+                            $"Storage item query '{itemPattern}' on grid '{grid.Name}' "
+                            + $"(responsibility={responsibility}): inventories={inventoryCount}, "
+                            + $"stacks={scannedStackCount}, matches={matchingStackCount}, "
+                            + $"quantity={quantity:0.##}; samples={string.Join(" | ", sampleNames)}.");
+                    }
+
                     var title = StorageMonitorLogic.FormatTitle(itemPattern);
                     var text = $"{title}\n{StorageMonitorLogic.FormatQuantity(quantity)}";
                     var current = display.Lcd.GetSurfaceState(surfaceIndex).Text;
@@ -236,9 +256,11 @@ internal static class Hooks
         public GridState(CubeGridComponent grid)
         {
             Grid = grid;
+            Name = grid.DisplayName.ToString();
         }
 
         public CubeGridComponent Grid { get; }
+        public string Name { get; }
         public List<InventoryDevice> Inventories { get; } = new();
         public List<DisplayDevice> Displays { get; } = new();
         public List<ThresholdDevice> ThresholdDevices { get; } = new();
@@ -261,17 +283,45 @@ internal static class Hooks
                 ? metrics
                 : default;
 
-        public double SumItemQuantity(string pattern, string responsibility)
+        public double SumItemQuantity(
+            string pattern,
+            string responsibility,
+            bool captureSamples,
+            out int inventoryCount,
+            out int scannedStackCount,
+            out int matchingStackCount,
+            out List<string> sampleNames)
         {
             var quantity = 0d;
+            inventoryCount = 0;
+            scannedStackCount = 0;
+            matchingStackCount = 0;
+            sampleNames = new List<string>();
             foreach (var inventory in Inventories
                          .Where(item => string.Equals(item.Responsibility, responsibility, StringComparison.OrdinalIgnoreCase)))
             {
+                inventoryCount++;
                 foreach (var stack in inventory.Inventory.Items)
                 {
-                    var name = stack.Definition.DisplayName.ToString();
-                    if (StorageMonitorLogic.MatchesItemPattern(name, pattern))
+                    scannedStackCount++;
+                    var definition = stack.Definition;
+                    var displayName = definition.DisplayName.ToString();
+                    var localizationKey = definition.DisplayName.TextId.ToString();
+                    var debugName = definition.DebugName;
+                    var shortDebugName = definition.DebugNameShort;
+                    if (captureSamples && sampleNames.Count < 5)
+                        sampleNames.Add($"{displayName}/{localizationKey}/{shortDebugName}={stack.Amount}");
+
+                    if (StorageMonitorLogic.MatchesAnyItemPattern(
+                        pattern,
+                        displayName,
+                        localizationKey,
+                        debugName,
+                        shortDebugName))
+                    {
                         quantity += (double)stack.Amount;
+                        matchingStackCount++;
+                    }
                 }
             }
 
