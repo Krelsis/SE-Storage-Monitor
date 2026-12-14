@@ -80,9 +80,11 @@ internal static class Hooks
         if (StorageMonitorLogic.HasTag(name, IgnoreTag))
             return;
 
-        var inventory = entity.TryGet<InventoryComponent>();
-        if (inventory is not null)
+        foreach (var component in entity.Components)
         {
+            if (component is not InventoryComponent inventory)
+                continue;
+
             var (currentMass, maximumMass) = inventory.Mass;
             state.Inventories.Add(new InventoryDevice(
                 inventory,
@@ -111,17 +113,19 @@ internal static class Hooks
 
     private static void UpdateContainerNames(GridState grid)
     {
-        foreach (var inventory in grid.Inventories)
+        foreach (var group in grid.Inventories
+                     .Where(inventory => inventory.Functional is not null)
+                     .GroupBy(inventory => inventory.Functional!))
         {
-            if (inventory.Functional is null)
-                continue;
-
-            var rawName = inventory.Functional.DisplayName.RawText ?? string.Empty;
+            var functional = group.Key;
+            var rawName = functional.DisplayName.RawText ?? string.Empty;
             var baseName = ContainerStatusPattern.Replace(rawName, string.Empty).TrimEnd();
-            var percentage = StorageMonitorLogic.Percentage(inventory.Mass, inventory.Capacity);
+            var percentage = StorageMonitorLogic.Percentage(
+                group.Sum(inventory => inventory.Mass),
+                group.Sum(inventory => inventory.Capacity));
             var updatedName = $"{baseName} ({percentage.ToString("0.##", CultureInfo.InvariantCulture)}%)";
             if (!string.Equals(rawName, updatedName, StringComparison.Ordinal))
-                inventory.Functional.DisplayName = new Keen.VRage.Library.Localization.LocalizableText(updatedName);
+                functional.DisplayName = new Keen.VRage.Library.Localization.LocalizableText(updatedName);
         }
     }
 
@@ -150,26 +154,41 @@ internal static class Hooks
                 if (StorageMonitorLogic.TryGetStorageItemPattern(surfaceName, out var itemPattern))
                 {
                     var queryKey = $"{grid.Name}|{responsibility}|{itemPattern}";
-                    var shouldLogQuery = LoggedItemQueries.Add(queryKey);
                     var quantity = grid.SumItemQuantity(
                         itemPattern,
                         responsibility,
-                        shouldLogQuery,
+                        false,
                         out var inventoryCount,
                         out var scannedStackCount,
                         out var matchingStackCount,
-                        out var sampleNames);
-                    if (shouldLogQuery)
+                        out _);
+                    var queryState = $"{queryKey}|{grid.Inventories.Count > 0}|{inventoryCount > 0}|"
+                        + $"{scannedStackCount > 0}|{matchingStackCount > 0}";
+                    if (LoggedItemQueries.Add(queryState))
                     {
+                        grid.SumItemQuantity(
+                            itemPattern,
+                            responsibility,
+                            true,
+                            out _,
+                            out _,
+                            out _,
+                            out var sampleNames);
+                        var responsibilitySummary = string.Join(
+                            ",",
+                            grid.Inventories
+                                .GroupBy(inventory => inventory.Responsibility, StringComparer.OrdinalIgnoreCase)
+                                .Select(group => $"{group.Key}:{group.Count()}"));
                         Log.Write(
                             $"Storage item query '{itemPattern}' on grid '{grid.Name}' "
-                            + $"(responsibility={responsibility}): inventories={inventoryCount}, "
+                            + $"(responsibility={responsibility}; captured={grid.Inventories.Count}; "
+                            + $"groups={responsibilitySummary}): inventories={inventoryCount}, "
                             + $"stacks={scannedStackCount}, matches={matchingStackCount}, "
                             + $"quantity={quantity:0.##}; samples={string.Join(" | ", sampleNames)}.");
                     }
 
                     var title = StorageMonitorLogic.FormatTitle(itemPattern);
-                    var text = $"{title}\n{StorageMonitorLogic.FormatQuantity(quantity)}";
+                    var text = $"{title}\n---\n{StorageMonitorLogic.FormatQuantity(quantity)}";
                     var current = display.Lcd.GetSurfaceState(surfaceIndex).Text;
                     if (!string.Equals(current, text, StringComparison.Ordinal))
                         display.Lcd.SetSurfaceText(surfaceIndex, text);

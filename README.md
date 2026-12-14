@@ -18,6 +18,18 @@ Launch Space Engineers 2 with the plugin DLL:
 
 The plugin uses hardened Playtest session discovery. It retains the valid server session while save worlds unload/reload and resets scan state when the authoritative session changes.
 
+## Configuration and polling
+
+The plugin creates `storage-monitor.json` beside its DLL. The default scans once per second:
+
+```json
+{
+  "scanIntervalSeconds": 1
+}
+```
+
+The value is hot-reloaded and must be between `0.1` and `60` seconds. Invalid values are logged; the last valid interval remains active.
+
 ## Display tags
 
 Add a tag to an LCD block or LCD surface name.
@@ -32,6 +44,8 @@ Recognized tags are matched case-insensitively and corrected to canonical casing
 | `[StorageMaxVolume]` | Maximum storage capacity |
 | `[Storage:<item>]` | Item name and quantity across all inventories on the responsibility grid |
 
+The scan includes every inventory component on each block, including multiple inventories on the same block. Each grid is scanned separately, and `[StorageIgnore]` excludes a block.
+
 ### Item quantity examples
 
 - `[Storage:Ice]` shows Ice and the summed quantity of matching item stacks.
@@ -40,6 +54,7 @@ Recognized tags are matched case-insensitively and corrected to canonical casing
 - `[Storage:*Ore]` matches item names ending in Ore.
 - `[Storage:%Ore]` has the same wildcard meaning as `*Ore`.
 - Matching is case-insensitive.
+- Large quantities use compact units: K, M, B, and T (for example, `10K` or `3M`).
 
 `*` and `%` are wildcard characters. Escape either one with a backslash to match it literally, for example `[Storage:\\*Ore]`. A backslash before any other character is preserved as a normal backslash.
 

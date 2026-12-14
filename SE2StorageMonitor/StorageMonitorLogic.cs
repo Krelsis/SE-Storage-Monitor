@@ -180,8 +180,20 @@ internal static class StorageMonitorLogic
         return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value.ToLowerInvariant());
     }
 
-    public static string FormatQuantity(double quantity) =>
-        quantity.ToString(quantity >= 1000 ? "N0" : "0.##", CultureInfo.InvariantCulture);
+    public static string FormatQuantity(double quantity)
+    {
+        var magnitude = Math.Abs(quantity);
+        if (magnitude >= 1_000_000_000_000)
+            return $"{(quantity / 1_000_000_000_000).ToString("0.##", CultureInfo.InvariantCulture)}T";
+        if (magnitude >= 1_000_000_000)
+            return $"{(quantity / 1_000_000_000).ToString("0.##", CultureInfo.InvariantCulture)}B";
+        if (magnitude >= 1_000_000)
+            return $"{(quantity / 1_000_000).ToString("0.##", CultureInfo.InvariantCulture)}M";
+        if (magnitude >= 1_000)
+            return $"{(quantity / 1_000).ToString("0.##", CultureInfo.InvariantCulture)}K";
+
+        return quantity.ToString("0.##", CultureInfo.InvariantCulture);
+    }
 
     public static double Percentage(double value, double maximum) =>
         maximum > 0 ? Math.Round(value / maximum * 100, 2) : 0;
