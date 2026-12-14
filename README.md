@@ -1,8 +1,8 @@
-# SE2 Storage Monitor
+# SE2 Storage Monitor - Multiplayer Playtest
 
-An SE2 plugin that monitors storage inventories on each active grid and publishes summaries and item quantities to LCD surfaces.
+An SE2 multiplayer-Playtest plugin that monitors storage inventories on each active grid and publishes summaries and item quantities to LCD surfaces.
 
-## Installation
+## Playtest installation
 
 Build the `SE2StorageMonitor` project in Release mode:
 
@@ -16,7 +16,7 @@ Launch Space Engineers 2 with the plugin DLL:
 -plugins:<path-to-SE2StorageMonitor.dll>
 ```
 
-The plugin scans the authoritative game session and resets its scan state when the active world changes.
+The plugin uses hardened Playtest session discovery. It retains the valid server session while save worlds unload/reload and resets scan state when the authoritative session changes.
 
 ## Display tags
 

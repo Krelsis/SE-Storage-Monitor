@@ -14,16 +14,16 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 
-  <Import Project="RetailGame2Dir.local.props" Condition="'$(Game2Dir)' == '' and Exists('RetailGame2Dir.local.props')" />
+  <Import Project="PlaytestGame2Dir.local.props" Condition="'$(Game2Dir)' == '' and Exists('PlaytestGame2Dir.local.props')" />
 
   <PropertyGroup>
-    <Game2Dir Condition="'$(Game2Dir)' == ''">A:\SteamLibrary\steamapps\common\SpaceEngineers2\Game2</Game2Dir>
+    <Game2Dir Condition="'$(Game2Dir)' == ''">A:\SteamLibrary\steamapps\common\SpaceEngineers2Playtest\Game2</Game2Dir>
     <Game2Dir Condition="'$(Game2Dir)' != '' and !Exists('$(Game2Dir)\SpaceEngineers2.exe') and Exists('$(Game2Dir)\Game2\SpaceEngineers2.exe')">$(Game2Dir)\Game2</Game2Dir>
   </PropertyGroup>
 
   <Target Name="ResolveGame2Dir" BeforeTargets="ResolveAssemblyReferences"
           Condition="!Exists('$(Game2Dir)\Game2.Simulation.dll')">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)tools\find-retail-game.ps1&quot; -First"
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)tools\find-game.ps1&quot; -First"
           ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_FindGameOutput" />
     </Exec>
@@ -31,11 +31,11 @@
       <_FoundGame2Dir Condition="$(_FindGameOutput.Contains('|'))">$(_FindGameOutput.Split('|')[1])</_FoundGame2Dir>
     </PropertyGroup>
     <Error Condition="'$(_FoundGame2Dir)' == '' or !Exists('$(_FoundGame2Dir)\Game2.Simulation.dll')"
-           Text="Space Engineers 2 (Steam retail) not found: $(_FindGameOutput)" />
+           Text="Space Engineers 2 Playtest (Steam) not found: $(_FindGameOutput)" />
     <PropertyGroup>
       <Game2Dir>$(_FoundGame2Dir)</Game2Dir>
     </PropertyGroup>
-    <WriteLinesToFile File="$(MSBuildThisFileDirectory)RetailGame2Dir.local.props" Overwrite="true"
+    <WriteLinesToFile File="$(MSBuildThisFileDirectory)PlaytestGame2Dir.local.props" Overwrite="true"
                       Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;Game2Dir&gt;$(Game2Dir)&lt;/Game2Dir&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
   </Target>
 
