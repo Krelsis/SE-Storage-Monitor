@@ -10,6 +10,7 @@ public sealed class StorageMonitorPlugin : IPlugin, IDisposable
 {
     private static StorageMonitorPlugin? _instance;
     private readonly Timer _timer;
+    private readonly StorageMonitorSettings _settings;
     private bool _installed;
     private int _tickQueued;
     private volatile bool _disposed;
@@ -20,6 +21,8 @@ public sealed class StorageMonitorPlugin : IPlugin, IDisposable
         Log.Write("Plugin loaded.");
         Log.Flush();
         Interlocked.Exchange(ref _instance, this);
+        var pluginDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory;
+        _settings = new StorageMonitorSettings(pluginDirectory);
         _timer = new Timer(_ => Pump(), null, TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
     }
 
@@ -30,6 +33,8 @@ public sealed class StorageMonitorPlugin : IPlugin, IDisposable
     {
         try
         {
+            _settings.ReloadIfChanged();
+
             if (!_disposed && VRageCore.HasValue)
             {
                 if (!_installed)
@@ -50,7 +55,7 @@ public sealed class StorageMonitorPlugin : IPlugin, IDisposable
         {
             if (!_disposed)
             {
-                try { _timer.Change(TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan); }
+                try { _timer.Change(_settings.ScanInterval, Timeout.InfiniteTimeSpan); }
                 catch (ObjectDisposedException) { }
             }
             Log.Flush();
