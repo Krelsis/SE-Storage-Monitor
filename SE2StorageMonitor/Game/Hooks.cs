@@ -85,7 +85,7 @@ internal static class Hooks
             if (component is not InventoryComponent inventory)
                 continue;
 
-            var (currentMass, maximumMass) = inventory.Mass;
+            var (maximumMass, currentMass) = inventory.Mass;
             state.Inventories.Add(new InventoryDevice(
                 inventory,
                 functional,
