@@ -348,3 +348,8 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# SE2 machine-specific game paths
+PlaytestGame2Dir.local.props
+RetailGame2Dir.local.props
+SE2StorageMonitor/dist/
