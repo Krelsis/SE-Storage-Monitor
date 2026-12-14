@@ -123,7 +123,7 @@ internal static class Hooks
             var percentage = StorageMonitorLogic.Percentage(
                 group.Sum(inventory => inventory.Mass),
                 group.Sum(inventory => inventory.Capacity));
-            var updatedName = $"{baseName} ({percentage.ToString("0.##", CultureInfo.InvariantCulture)}%)";
+            var updatedName = $"{baseName} ({Math.Round(percentage).ToString("0", CultureInfo.InvariantCulture)}%)";
             if (!string.Equals(rawName, updatedName, StringComparison.Ordinal))
                 functional.DisplayName = new Keen.VRage.Library.Localization.LocalizableText(updatedName);
         }
