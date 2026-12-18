@@ -12,7 +12,10 @@ Check("Connector (0%) [AutoRecharge]", 12, "Connector (12%) [AutoRecharge]");
 Check("Connector [AutoRecharge] (99.25%) [Other]", 18, "Connector [AutoRecharge] (18%) [Other]");
 Check("Connector ( 20% ) [AutoRecharge]", 20, "Connector (20%) [AutoRecharge]");
 Check("Connector (12%) [AutoRecharge]", 12, "Connector (12%) [AutoRecharge]");
-Check("Connector (12%) [AutoRecharge] (90%)", 13, "Connector (13%) [AutoRecharge] (90%)");
+Check("Connector (12%) [AutoRecharge] (90%)", 13, "Connector (13%) [AutoRecharge]");
+Check("Connector (12%) [AutoRecharge] (90%) [Other] (22%)", 13, "Connector (13%) [AutoRecharge] [Other]");
+Check("Connector (12%)(90%)Tail", 13, "Connector (13%)Tail");
+Check("Connector (12%) (90%)Tail", 13, "Connector (13%) Tail");
 
 var name = "Connector [AutoRecharge]";
 for (var i = 0; i < 10; i++)
