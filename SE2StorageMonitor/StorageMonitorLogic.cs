@@ -30,9 +30,24 @@ internal static class StorageMonitorLogic
     public static string UpdateContainerStatus(string name, double percentage)
     {
         var status = $"({Math.Round(percentage).ToString("0", CultureInfo.InvariantCulture)}%)";
-        return ContainerStatusPattern.IsMatch(name)
-            ? ContainerStatusPattern.Replace(name, status, 1)
-            : $"{name.TrimEnd()} {status}";
+        var matches = ContainerStatusPattern.Matches(name);
+        if (matches.Count == 0)
+            return $"{name.TrimEnd()} {status}";
+
+        var result = new StringBuilder(name);
+        for (var index = matches.Count - 1; index > 0; index--)
+        {
+            var match = matches[index];
+            var start = match.Index;
+            if (start > 0 && result[start - 1] == ' '
+                && (match.Index + match.Length == result.Length || result[match.Index + match.Length] == ' '))
+                start--;
+            result.Remove(start, match.Index + match.Length - start);
+        }
+
+        result.Remove(matches[0].Index, matches[0].Length);
+        result.Insert(matches[0].Index, status);
+        return result.ToString();
     }
 
     public static string NormalizeTagCasing(string text) =>
