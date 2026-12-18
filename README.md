@@ -46,6 +46,8 @@ Recognized tags are matched case-insensitively and corrected to canonical casing
 
 The scan includes every inventory component on each block, including multiple inventories on the same block. Each grid is scanned separately, and `[StorageIgnore]` excludes a block.
 
+Inventory block names show a whole-number fill percentage in parentheses. Existing parenthesized percentages are updated in place, even when other tags follow them.
+
 ### Item quantity examples
 
 - `[Storage:Ice]` shows Ice and the summed quantity of matching item stacks.

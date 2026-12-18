@@ -14,9 +14,6 @@ internal static class Hooks
 {
     private const string IgnoreTag = "[StorageIgnore]";
     private const string MonitorTag = "[StorageMonitor]";
-    private static readonly Regex ContainerStatusPattern = new(
-        @"\s*\(\s*\d+(?:\.\d+)?%\s*\)$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly HashSet<string> LoggedItemQueries = new(StringComparer.OrdinalIgnoreCase);
     private static object? _scannedSession;
 
@@ -119,11 +116,10 @@ internal static class Hooks
         {
             var functional = group.Key;
             var rawName = functional.DisplayName.RawText ?? string.Empty;
-            var baseName = ContainerStatusPattern.Replace(rawName, string.Empty).TrimEnd();
             var percentage = StorageMonitorLogic.Percentage(
                 group.Sum(inventory => inventory.Mass),
                 group.Sum(inventory => inventory.Capacity));
-            var updatedName = $"{baseName} ({Math.Round(percentage).ToString("0", CultureInfo.InvariantCulture)}%)";
+            var updatedName = StorageMonitorLogic.UpdateContainerStatus(rawName, percentage);
             if (!string.Equals(rawName, updatedName, StringComparison.Ordinal))
                 functional.DisplayName = new Keen.VRage.Library.Localization.LocalizableText(updatedName);
         }

@@ -22,7 +22,18 @@ internal static class StorageMonitorLogic
     private static readonly Regex StorageItemTag = new(
         @"\[Storage:(.*?)\]",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex ContainerStatusPattern = new(
+        @"\(\s*\d+(?:\.\d+)?%\s*\)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Dictionary<string, string> CanonicalTagNames = BuildCanonicalTagNames();
+
+    public static string UpdateContainerStatus(string name, double percentage)
+    {
+        var status = $"({Math.Round(percentage).ToString("0", CultureInfo.InvariantCulture)}%)";
+        return ContainerStatusPattern.IsMatch(name)
+            ? ContainerStatusPattern.Replace(name, status, 1)
+            : $"{name.TrimEnd()} {status}";
+    }
 
     public static string NormalizeTagCasing(string text) =>
         BracketedTag.Replace(text, match =>
